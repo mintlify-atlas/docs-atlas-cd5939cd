@@ -1,0 +1,111 @@
+---
+title: 'Docker and Podman Containers'
+description: 'Install Determinate Nix inside Docker and Podman containers, with and without a systemd init process.'
+keywords: ['docker', 'podman', 'containers', 'dockerfile', 'nix', 'install', 'systemd', 'sandbox']
+---
+
+Determinate Nix can be installed inside Docker and Podman containers. There are two variants depending on whether your container runs an init process like systemd.
+
+## Without init (root-only)
+
+Most containers do not run an init process. Use `--init none` for this case:
+
+<Warning>
+  When `--init none` is used, only `root` or users who can elevate to `root` privileges can run Nix:
+
+  ```bash
+  sudo -i nix run nixpkgs#hello
+  ```
+</Warning>
+
+<CodeGroup>
+
+```dockerfile Dockerfile
+FROM ubuntu:latest
+RUN apt update -y
+RUN apt install curl -y
+RUN curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | \
+  sh -s -- install linux \
+  --extra-conf "sandbox = false" \
+  --init none \
+  --no-confirm
+ENV PATH="${PATH}:/nix/var/nix/profiles/default/bin"
+RUN nix run nixpkgs#hello
+```
+
+</CodeGroup>
+
+To build and run:
+
+<CodeGroup>
+
+```bash Docker
+docker build -t ubuntu-with-nix .
+docker run --rm -ti ubuntu-with-nix
+docker rmi ubuntu-with-nix
+```
+
+```bash Podman
+podman build -t ubuntu-with-nix .
+podman run --rm -ti ubuntu-with-nix
+podman rmi ubuntu-with-nix
+```
+
+</CodeGroup>
+
+## With systemd init
+
+For containers that run systemd as an init process, omit `--init none` and add `--no-start-daemon` (the daemon will be started by systemd when the container boots):
+
+<CodeGroup>
+
+```dockerfile Dockerfile
+FROM ubuntu:latest
+RUN apt update -y
+RUN apt install curl systemd -y
+RUN curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | \
+  sh -s -- install linux \
+  --extra-conf "sandbox = false" \
+  --no-start-daemon \
+  --no-confirm
+ENV PATH="${PATH}:/nix/var/nix/profiles/default/bin"
+RUN nix run nixpkgs#hello
+CMD [ "/bin/systemd" ]
+```
+
+</CodeGroup>
+
+To build and run with Podman (systemd containers work best with Podman):
+
+```bash
+podman build -t ubuntu-systemd-with-nix .
+IMAGE=$(podman create ubuntu-systemd-with-nix)
+CONTAINER=$(podman start $IMAGE)
+podman exec -ti $CONTAINER /bin/bash
+podman rm -f $CONTAINER
+podman rmi $IMAGE
+```
+
+## Podman compatibility: sandbox = false
+
+The `--extra-conf "sandbox = false"` flag is required for Podman compatibility. Nix's build sandbox conflicts with Podman's container isolation model.
+
+<Note>
+  With Docker, you can omit `sandbox = false` in many cases. However, including it makes your Dockerfile compatible with both Docker and Podman without changes.
+</Note>
+
+## Using flakes inside a container
+
+<Warning>
+  You cannot place a `flake.nix` at the root of your Docker image (`/`). Nix cannot lock a flake at the filesystem root, and you will encounter a `file '/dev/full' has an unsupported type` error during the build.
+
+  Instead, set a working directory in your Dockerfile before working with flakes:
+
+  ```dockerfile
+  # Add this to any of the Dockerfiles above
+  WORKDIR /src
+  # Now flakes work correctly
+  RUN nix flake init
+  RUN nix flake lock
+  ```
+</Warning>

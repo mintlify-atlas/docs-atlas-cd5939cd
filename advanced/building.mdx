@@ -1,0 +1,117 @@
+---
+title: 'Building from source'
+description: 'How to build the Determinate Nix Installer binary from source using Nix or Cargo.'
+---
+
+Since you'll be using the installer on systems that may not have Nix installed, the default build produces a static binary with no runtime system dependencies. This page covers building on Linux and macOS, with or without Nix.
+
+## Building with Nix
+
+<Tabs>
+  <Tab title="Linux">
+    On Linux, use the `nix-installer-static` flake output to produce a portable static binary:
+
+    <Steps>
+      <Step title="Build the binary">
+        <CodeGroup>
+
+        ```bash Local copy
+        nix build -L ".#nix-installer-static"
+        ```
+
+        ```bash Remote main branch
+        nix build -L "github:determinatesystems/nix-installer#nix-installer-static"
+        ```
+
+        ```bash Specific version
+        export NIX_INSTALLER_TAG="v0.6.0"
+        nix build -L "github:determinatesystems/nix-installer/$NIX_INSTALLER_TAG#nix-installer-static"
+        ```
+
+        </CodeGroup>
+      </Step>
+      <Step title="Copy the executable">
+        Once the build completes, copy the resulting binary to the target machine:
+
+        ```bash
+        cp result/bin/nix-installer /path/to/target
+        ```
+
+        In Nix, `result` is a symlink to a directory in the Nix store containing the built binary.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="macOS">
+    On macOS, use the standard `nix-installer` flake output:
+
+    <Steps>
+      <Step title="Build the binary">
+        <CodeGroup>
+
+        ```bash Local copy
+        nix build -L ".#nix-installer"
+        ```
+
+        ```bash Remote main branch
+        nix build -L "github:determinatesystems/nix-installer#nix-installer"
+        ```
+
+        ```bash Specific version
+        export NIX_INSTALLER_TAG="v0.6.0"
+        nix build -L "github:determinatesystems/nix-installer/$NIX_INSTALLER_TAG#nix-installer"
+        ```
+
+        </CodeGroup>
+      </Step>
+      <Step title="Copy the executable">
+        Once the build completes, copy the resulting binary to the target machine:
+
+        ```bash
+        cp result/bin/nix-installer /path/to/target
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Building with Cargo
+
+You can also build and install the installer using [Cargo](https://doc.rust-lang.org/cargo) when Nix is not available. There are no system dependencies to worry about.
+
+<Steps>
+  <Step title="Build and run locally">
+    ```bash
+    RUSTFLAGS="--cfg tokio_unstable" cargo run -- --help
+    ```
+  </Step>
+  <Step title="Install from the Git repository">
+    <CodeGroup>
+
+    ```bash Main branch
+    RUSTFLAGS="--cfg tokio_unstable" cargo install --git https://github.com/DeterminateSystems/nix-installer
+    nix-installer --help
+    ```
+
+    ```bash Specific version
+    export NIX_INSTALLER_TAG="v0.6.0"
+    RUSTFLAGS="--cfg tokio_unstable" cargo install --git https://github.com/DeterminateSystems/nix-installer --tag $NIX_INSTALLER_TAG
+    nix-installer --help
+    ```
+
+    </CodeGroup>
+  </Step>
+</Steps>
+
+### Making a portable build
+
+To produce a portable Linux binary that runs on systems without glibc, pass the musl target:
+
+```bash
+RUSTFLAGS="--cfg tokio_unstable" cargo install \
+  --git https://github.com/DeterminateSystems/nix-installer \
+  --target x86_64-unknown-linux-musl
+```
+
+<Note>
+  `RUSTFLAGS="--cfg tokio_unstable"` is required because the installer uses [Tokio's process groups](https://docs.rs/tokio/1.24.1/tokio/process/struct.Command.html#method.process_group). These wrap stable `std` APIs but are gated behind an unstable flag due to an MSRV bump requirement.
+</Note>

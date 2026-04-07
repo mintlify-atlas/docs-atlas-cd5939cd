@@ -1,0 +1,91 @@
+---
+title: "Known quirks"
+description: "Known issues with Determinate Nix Installer that may require manual intervention, and how to resolve them."
+---
+
+Determinate Nix Installer aims to provide a smooth, reliable experience across all supported platforms. However, a few situations require manual steps to resolve. This page documents those situations and their remedies.
+
+## macOS: uninstalling Nix while nix-darwin is still installed
+
+### What happens
+
+If you uninstall Nix without first uninstalling [nix-darwin](https://github.com/LnL7/nix-darwin), subsequent network requests — including new Nix operations — may fail with SSL certificate errors:
+
+```bash
+nix shell nixpkgs#curl
+
+error: unable to download 'https://cache.nixos.org/g8bqlgmpa4yg601w561qy2n576i6g0vh.narinfo': Problem with the SSL CA cert (path? access rights?) (77)
+```
+
+### Why it happens
+
+`nix-darwin` installs a LaunchDaemon called `org.nixos.activate-system`. When Nix is removed while this service is still registered, the service continues to run and modifies the SSL certificate path used by the newly reinstalled Nix, leaving it pointing to a broken symlink:
+
+```bash
+ls -lah /etc/ssl/certs
+
+total 0
+drwxr-xr-x  3 root  wheel    96B Oct 17 08:26 .
+drwxr-xr-x  6 root  wheel   192B Sep 16 06:28 ..
+lrwxr-xr-x  1 root  wheel    41B Oct 17 08:26 ca-certificates.crt -> /etc/static/ssl/certs/ca-certificates.crt
+```
+
+This situation is self-compounding: the `nix-darwin` uninstaller itself requires Nix and network access, so it won't work once Nix has been removed and SSL is broken.
+
+### Resolution
+
+<Steps>
+  <Step title="Remove the activate-system LaunchDaemon">
+    ```bash
+    sudo rm /Library/LaunchDaemons/org.nixos.activate-system.plist
+    sudo launchctl bootout system/org.nixos.activate-system
+    ```
+  </Step>
+  <Step title="Uninstall Nix">
+    ```bash
+    /nix/nix-installer uninstall
+    ```
+  </Step>
+  <Step title="Remove the broken SSL certificate symlink">
+    ```bash
+    sudo rm /etc/ssl/certs/ca-certificates.crt
+    ```
+  </Step>
+  <Step title="Reinstall Nix">
+    ```bash
+    curl -fsSL https://install.determinate.systems/nix | sh -s -- install
+    ```
+  </Step>
+</Steps>
+
+<Note>
+Up-to-date versions of the installer refuse to uninstall Nix while nix-darwin is still installed, which prevents this situation from occurring. If you're on a recent version of the installer, follow the nix-darwin uninstallation instructions first, then uninstall Nix.
+</Note>
+
+---
+
+## Containers: can't place `flake.nix` at the image root
+
+### What happens
+
+When building a Docker image, if you try to initialize or lock a flake at the root directory (`/`), the build fails:
+
+```
+file '/dev/full' has an unsupported type
+```
+
+### Why it happens
+
+Nix cannot lock a flake placed at the root of a Docker image due to how Docker exposes special device files (such as `/dev/full`) at the root level. Nix encounters these files when scanning the flake root and cannot handle them.
+
+### Resolution
+
+Use a subdirectory as your working directory before running any flake commands:
+
+```dockerfile
+WORKDIR /src
+RUN nix flake init
+RUN nix flake lock
+```
+
+Setting `WORKDIR /src` (or any non-root path) moves flake operations out of the image root and away from the problematic device files.

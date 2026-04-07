@@ -1,0 +1,51 @@
+---
+title: "Uninstalling Nix"
+description: "How to fully remove Nix installed by Determinate Nix Installer using the receipt-based uninstaller."
+---
+
+## Uninstall Nix
+
+Run the uninstaller that Determinate Nix Installer copies to `/nix` during installation:
+
+```bash
+/nix/nix-installer uninstall
+```
+
+The uninstaller reads the installation receipt at `/nix/receipt.json`, reverses every change the installer made, and removes the `/nix` directory.
+
+## The installation receipt
+
+When you install Nix, Determinate Nix Installer writes a record of every action it took to `/nix/receipt.json`. The uninstaller uses this receipt to reverse those actions precisely — no guessing, no leftover files.
+
+The installer also copies itself to `/nix/nix-installer` so you always have a compatible uninstaller available, even if you've since updated the installer binary elsewhere on your system.
+
+## Uninstall from a custom receipt
+
+If your receipt is stored somewhere other than the default location, pass its path as the first argument:
+
+```bash
+nix-installer uninstall /path/to/receipt.json
+```
+
+## Uninstall flags
+
+| Flag | Description |
+|---|---|
+| `--explain` | Print a detailed explanation of each change that will be made before proceeding |
+| `--no-confirm` | Skip the confirmation prompt (useful in non-interactive scripts) |
+
+```bash
+# Review what the uninstaller will do before running it
+/nix/nix-installer uninstall --explain
+
+# Uninstall without prompting for confirmation
+/nix/nix-installer uninstall --no-confirm
+```
+
+## macOS: uninstall nix-darwin first
+
+<Warning>
+On macOS, if you have [nix-darwin](https://github.com/LnL7/nix-darwin) installed, you must uninstall it **before** uninstalling Nix. Uninstalling Nix while nix-darwin is still active can break SSL certificates system-wide, making it difficult to recover.
+
+Up-to-date versions of the installer will refuse to proceed with uninstallation until nix-darwin is removed. See [Known quirks](/operations/quirks) for details on recovering from this situation if it has already occurred.
+</Warning>

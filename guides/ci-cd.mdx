@@ -1,0 +1,99 @@
+---
+title: 'CI/CD Integration'
+description: 'Use Determinate Nix in GitHub Actions, GitLab CI, and other CI/CD systems.'
+keywords: ['ci', 'cd', 'github actions', 'gitlab', 'continuous integration', 'nix', 'determinate-nix-action']
+---
+
+Determinate Nix Installer completes tens of thousands of installs every day in CI/CD environments. This guide covers GitHub Actions, GitLab CI, and tips for other systems.
+
+## GitHub Actions
+
+Use the [`determinate-nix-action`](https://github.com/DeterminateSystems/determinate-nix-action) to install Determinate Nix in your GitHub Actions workflows. It handles installation, caching, and configuration automatically.
+
+```yaml
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/determinate-nix-action@v3
+      - name: Run `nix build`
+        run: nix build .
+```
+
+### Pinning to a specific version
+
+The `determinate-nix-action` is tagged for every Determinate Nix release. You can pin to an exact version for reproducible builds:
+
+```yaml
+- uses: DeterminateSystems/determinate-nix-action@v3.5.2
+```
+
+Or track the latest release in the `v3.x.y` series:
+
+```yaml
+- uses: DeterminateSystems/determinate-nix-action@v3
+```
+
+<Tip>
+  Pin to a specific version tag (e.g., `@v3.5.2`) in production workflows to ensure your builds are fully reproducible. The major version tag (`@v3`) always points to the latest release in that series.
+</Tip>
+
+### Installing upstream Nix
+
+If you need upstream Nix instead of Determinate Nix, set `determinate: false`:
+
+```yaml
+- name: Install upstream Nix
+  uses: DeterminateSystems/nix-installer-action@main
+  with:
+    determinate: false
+```
+
+## GitLab CI
+
+GitLab CI runners are typically Docker-based and run as the `root` user. Because there is no systemd in these containers, you must pass `--init none`.
+
+```yaml
+test:
+  script:
+    - curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix |
+        sh -s -- install linux --no-confirm --init none
+    - . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+    - nix run nixpkgs#hello
+    - nix profile add nixpkgs#hello
+    - hello
+```
+
+<Note>
+  After installing Nix with `--init none`, you must source the Nix profile script to make Nix commands available in the current shell session:
+
+  ```bash
+  . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+  ```
+</Note>
+
+<Warning>
+  With `--init none`, only `root` can run Nix. GitLab runners running as `root` work fine, but if your runner uses a non-root user, you will need to use `sudo -i` for all Nix commands.
+</Warning>
+
+If you use custom GitLab runners with a different setup (e.g., a VM-based runner with systemd), you can use the standard install command without `--init none` and remove the manual profile sourcing step.
+
+## Other CI systems
+
+For any CI system running Docker-based jobs without systemd, the GitLab pattern applies:
+
+1. Install with `--init none --no-confirm`
+2. Source `/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh` before using Nix
+
+For VM-based CI systems where systemd is running, the standard one-liner works without any extra flags:
+
+```bash
+curl -fsSL https://install.determinate.systems/nix | sh -s -- install --no-confirm
+```

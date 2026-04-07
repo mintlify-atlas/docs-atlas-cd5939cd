@@ -1,0 +1,144 @@
+---
+title: "Troubleshooting"
+description: "Solutions to common problems encountered when installing, running, or uninstalling Nix with Determinate Nix Installer."
+---
+
+<AccordionGroup>
+  <Accordion title="Nix not found after installation">
+    **Symptom:** After the installer completes, running any Nix command fails:
+
+    ```bash
+    $ nix --version
+    bash: nix: command not found
+    ```
+
+    **Cause:** Nix isn't on your current shell's `PATH`. The installer sets up a profile script that configures `PATH` and other environment variables, but it only takes effect in new shell sessions or after you source it manually.
+
+    **Solutions:**
+
+    <Steps>
+      <Step title="Source the Nix profile script">
+        Run the following command to load Nix into your current shell session:
+
+        ```bash
+        . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+        ```
+
+        The installer prints this command at the end of installation — it's easy to miss. Open a new terminal and Nix should be available automatically.
+      </Step>
+      <Step title="Check your PATH configuration">
+        If Nix still isn't found in new sessions, ensure your shell startup files (`~/.bash_profile`, `~/.zshrc`, etc.) are not overwriting `PATH` entirely. Append to `PATH` rather than setting it directly:
+
+        ```bash
+        # Do this
+        PATH=$PATH${PATH:+:}/my/custom/path
+
+        # Not this
+        PATH=/my/custom/path
+        ```
+      </Step>
+    </Steps>
+  </Accordion>
+
+  <Accordion title="Installation fails partway through">
+    **Symptom:** The installer encounters an error and exits before completing, leaving the system in an unknown state.
+
+    **Cause:** The installer ran into an issue it couldn't automatically recover from during installation.
+
+    **Solutions:**
+
+    <Steps>
+      <Step title="Check the installer output">
+        The installer prints a detailed error message when it fails. Read the output carefully — it typically names the exact action that failed and suggests a remedy.
+      </Step>
+      <Step title="Run self-test to assess the state">
+        ```bash
+        nix-installer self-test
+        ```
+
+        This command checks whether the Nix installation is complete and functional.
+      </Step>
+      <Step title="Run repair">
+        If the installation is partially complete, the repair command attempts to bring it to a consistent state:
+
+        ```bash
+        nix-installer repair
+        ```
+      </Step>
+      <Step title="Uninstall and retry">
+        If repair doesn't resolve the issue, uninstall Nix and run the installer again:
+
+        ```bash
+        /nix/nix-installer uninstall
+        curl -fsSL https://install.determinate.systems/nix | sh -s -- install
+        ```
+      </Step>
+    </Steps>
+
+    <Note>
+      The installer performs a best-effort reversion when it encounters a failure. In most cases, it cleans up after itself automatically.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Getting verbose logs">
+    If you need more detail about what the installer is doing — for example, to diagnose a subtle failure — you can increase log verbosity.
+
+    ```bash
+    # Enable debug logs
+    nix-installer install --verbose
+
+    # Enable trace logs (most verbose)
+    nix-installer install -vv
+    ```
+
+    You can also change the log format for easier reading:
+
+    ```bash
+    nix-installer install --logger pretty
+    ```
+
+    Available logger options are `compact` (default), `full`, `pretty`, and `json`.
+
+    <Tip>
+      Use `--logger json` when capturing logs programmatically or piping output to a log aggregation system.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Running self-test">
+    The `self-test` command verifies that the Nix installation is working correctly. Run it any time you want to confirm the installation is healthy:
+
+    ```bash
+    nix-installer self-test
+    ```
+
+    This command accepts the same general flags as other subcommands, including `--verbose` and `--logger`.
+  </Accordion>
+
+  <Accordion title="Running repair">
+    If your Nix installation is in an inconsistent state — for example, after an interrupted install or a failed system update — the `repair` command attempts to restore it.
+
+    The default repair action restores shell hook profiles:
+
+    ```bash
+    nix-installer repair
+    # equivalent to:
+    nix-installer repair hooks
+    ```
+
+    On macOS, if the macOS 15 Sequoia update removed your Nix build users (`_nixbld*`), use the `sequoia` subcommand to recover them:
+
+    ```bash
+    nix-installer repair sequoia
+    ```
+
+    To skip the confirmation prompt:
+
+    ```bash
+    nix-installer repair --no-confirm
+    ```
+
+    <Note>
+      The `repair sequoia` command is only available on macOS and should be run in an interactive terminal. Pass `--no-confirm` to run unattended.
+    </Note>
+  </Accordion>
+</AccordionGroup>

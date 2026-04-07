@@ -1,0 +1,132 @@
+---
+title: 'Custom planners'
+description: 'Create organization- or project-specific Nix installation configurations using the Planner trait.'
+---
+
+A planner is responsible for producing a valid [`InstallPlan`](https://docs.rs/nix-installer/latest/nix_installer/struct.InstallPlan.html) for a given host. The built-in planners cover common operating systems (Linux, macOS, Steam Deck, ostree-based systems), but you can implement your own to create install configurations tailored to your platform, project, or organization.
+
+<Note>
+  Custom planners require using `nix-installer` as a [Rust library](/advanced/rust-library). Read
+  that page first to set up the dependency and configure your build.
+</Note>
+
+## The `Planner` trait
+
+To create a custom planner, implement the [`Planner`](https://docs.rs/nix-installer/latest/nix_installer/planner/trait.Planner.html) trait on your struct. The required methods are:
+
+| Method | Signature | Description |
+|---|---|---|
+| `default` | `async fn default() -> Result<Self, PlannerError>` | Constructs a planner with default settings. |
+| `plan` | `async fn plan(&self) -> Result<Vec<StatefulAction<Box<dyn Action>>>, PlannerError>` | Returns the list of actions that make up the install plan. |
+| `settings` | `fn settings(&self) -> Result<HashMap<String, serde_json::Value>, InstallSettingsError>` | Returns all planner settings as a key-value map. |
+| `configured_settings` | `async fn configured_settings(&self) -> Result<HashMap<String, serde_json::Value>, PlannerError>` | Returns only the settings that differ from their defaults. |
+| `platform_check` | `async fn platform_check(&self) -> Result<(), PlannerError>` | Validates that the current platform is compatible with this planner. |
+
+Your struct must also derive `Debug`, `Clone`, `serde::Serialize`, and `serde::Deserialize`, and be annotated with `#[typetag::serde(name = "...")]` so that plans can be serialized and replayed.
+
+## Example
+
+The following example shows a minimal custom planner that creates a single file as part of its install plan:
+
+```rust
+use std::{error::Error, collections::HashMap};
+use nix_installer::{
+    feedback,
+    InstallPlan,
+    settings::{CommonSettings, InstallSettingsError},
+    planner::{Planner, PlannerError},
+    action::{Action, StatefulAction, base::CreateFile},
+};
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct MyPlanner {
+    pub common: CommonSettings,
+}
+
+#[async_trait::async_trait]
+#[typetag::serde(name = "my-planner")]
+impl Planner for MyPlanner {
+    async fn default() -> Result<Self, PlannerError> {
+        Ok(Self {
+            common: CommonSettings::default().await?,
+        })
+    }
+
+    async fn plan(&self) -> Result<Vec<StatefulAction<Box<dyn Action>>>, PlannerError> {
+        Ok(vec![
+            CreateFile::plan("/example", None, None, None, "Example".to_string(), false)
+                .await
+                .map_err(PlannerError::Action)?.boxed(),
+        ])
+    }
+
+    fn settings(&self) -> Result<HashMap<String, serde_json::Value>, InstallSettingsError> {
+        let Self { common } = self;
+        let mut map = std::collections::HashMap::default();
+        map.extend(common.settings()?.into_iter());
+        Ok(map)
+    }
+
+    async fn configured_settings(
+        &self,
+    ) -> Result<HashMap<String, serde_json::Value>, PlannerError> {
+        let default = Self::default().await?.settings()?;
+        let configured = self.settings()?;
+
+        let mut settings: HashMap<String, serde_json::Value> = HashMap::new();
+        for (key, value) in configured.iter() {
+            if default.get(key) != Some(value) {
+                settings.insert(key.clone(), value.clone());
+            }
+        }
+        Ok(settings)
+    }
+
+    async fn platform_check(&self) -> Result<(), PlannerError> {
+        use target_lexicon::OperatingSystem;
+        match target_lexicon::OperatingSystem::host() {
+            OperatingSystem::MacOSX { .. } | OperatingSystem::Darwin => Ok(()),
+            host_os => Err(PlannerError::IncompatibleOperatingSystem {
+                planner: self.typetag_name(),
+                host_os,
+            }),
+        }
+    }
+}
+```
+
+## Built-in actions
+
+Your `plan` method can use any of the built-in actions from the `nix_installer::action` module. Some commonly used base actions include:
+
+| Action | Description |
+|---|---|
+| `base::CreateFile` | Creates a file with specified content, owner, and permissions. |
+| `base::CreateDirectory` | Creates a directory with specified owner and permissions. |
+| `base::CreateUser` | Creates a system user account. |
+| `base::CreateGroup` | Creates a system group. |
+| `base::MoveUnpackedNix` | Moves an unpacked Nix distribution into place. |
+
+For the full list of available actions, see the [`nix_installer::action`](https://docs.rs/nix-installer/latest/nix_installer/action/index.html) module on docs.rs.
+
+## Running a custom plan
+
+Once you have a planner, use it to build and execute an `InstallPlan`:
+
+```rust
+let planner = MyPlanner::default().await?;
+let mut plan = InstallPlan::plan(planner).await?;
+
+match plan.install(feedback::devnull::DevNull {}, None).await {
+    Ok(()) => tracing::info!("Done"),
+    Err(e) => {
+        match e.source() {
+            Some(source) => tracing::error!("{e}: {}", source),
+            None => tracing::error!("{e}"),
+        };
+        plan.uninstall(feedback::devnull::DevNull {}, None).await?;
+    },
+};
+```
+
+If installation fails partway through, the plan automatically attempts to revert all completed actions, leaving the system in a clean state.

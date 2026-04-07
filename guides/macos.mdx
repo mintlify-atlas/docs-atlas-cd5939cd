@@ -1,0 +1,82 @@
+---
+title: 'macOS'
+description: 'Install Determinate Nix on macOS, including Apple Silicon and Intel Macs, with support for macOS upgrades and nix-darwin.'
+keywords: ['macos', 'apple silicon', 'intel', 'nix', 'install', 'nix-darwin', 'launchd']
+---
+
+Determinate Nix supports macOS on both Apple Silicon (`aarch64`) and Intel (`x86_64`) Macs. The installer creates a dedicated APFS volume for the Nix store and configures Nix to survive macOS upgrades.
+
+## Installation options
+
+<Tabs>
+  <Tab title="Graphical installer (recommended)">
+    The easiest way to install Determinate Nix on macOS is with the graphical package, which provides an intuitive step-by-step UI:
+
+    [Download the macOS package](https://install.determinate.systems/determinate-pkg/stable/Universal)
+
+    The package works on both Apple Silicon and Intel Macs and uses Determinate Nix Installer behind the scenes.
+  </Tab>
+  <Tab title="Command line">
+    The one-liner installer works on all supported macOS versions and architectures:
+
+    ```bash
+    curl -fsSL https://install.determinate.systems/nix | sh -s -- install
+    ```
+
+    This is the same command used on Linux — the installer automatically detects macOS and uses the appropriate planner.
+  </Tab>
+</Tabs>
+
+## Apple Silicon and Intel
+
+The same install command works for both architectures. The installer detects your Mac's architecture and downloads the correct Nix binaries.
+
+| Architecture      | Support |
+| ----------------- | :-----: |
+| Apple Silicon (`aarch64`) |    ✓    |
+| Intel (`x86_64`)  |    ✓    |
+
+<Note>
+  Do not run the installer under Rosetta 2. Always run it natively for your Mac's architecture. The installer will refuse to proceed if it detects it is running under Rosetta translation.
+</Note>
+
+## APFS volume
+
+On macOS, Nix requires a dedicated APFS volume for its store because the root filesystem is sealed and read-only. The installer:
+
+1. Creates a new APFS volume named **Nix Store** on your root disk
+2. Configures it to mount at `/nix` on every boot
+3. Excludes the volume from Time Machine backups
+4. Encrypts the volume automatically if FileVault is enabled on your Mac
+
+## Surviving macOS upgrades
+
+Determinate Nix is designed to survive macOS upgrades without manual intervention. The installer sets up Nix in a way that the Nix store volume and the Nix daemon launchd service persist across major macOS version upgrades.
+
+This means you do not need to reinstall Nix after upgrading from one macOS version to the next.
+
+## nix-darwin interaction
+
+If you use [nix-darwin](https://github.com/LnL7/nix-darwin) to manage your macOS configuration, be aware of an important quirk: **you must uninstall nix-darwin before uninstalling Nix**.
+
+If you remove Nix while nix-darwin is still installed, macOS network requests may fail. See the [quirks guide](/operations/quirks) for instructions on resolving this issue.
+
+<Warning>
+  Before running `/nix/nix-installer uninstall`, ensure nix-darwin is fully removed. Refer to the [nix-darwin uninstall instructions](https://github.com/LnL7/nix-darwin#uninstalling) if needed.
+</Warning>
+
+## Non-interactive installation
+
+To skip the confirmation prompt:
+
+```bash
+curl -fsSL https://install.determinate.systems/nix | sh -s -- install --no-confirm
+```
+
+## Uninstalling
+
+To remove Nix from your Mac:
+
+```bash
+/nix/nix-installer uninstall
+```

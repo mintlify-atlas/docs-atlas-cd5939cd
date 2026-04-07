@@ -1,0 +1,86 @@
+---
+title: "Nix configuration defaults"
+description: "The nix.conf settings that Determinate Nix Installer writes to /etc/nix/nix.conf and how to extend or override them."
+---
+
+When Determinate Nix Installer runs, it writes a set of opinionated defaults to `/etc/nix/nix.conf`. These differ from what the upstream Nix installer sets and are chosen to give you a modern, production-ready Nix experience out of the box.
+
+## Default settings
+
+| Setting | Value | Notes |
+| --- | --- | --- |
+| `extra-experimental-features` | `nix-command flakes` | Enables the `nix` CLI and flakes |
+| `bash-prompt-prefix` | `(nix:$name)\040` | Marks Nix development shells in your prompt |
+| `auto-optimise-store` | `true` | Hard-links identical store files together (Linux only) |
+| `always-allow-substitutes` | `true` | Allows substitution even when a derivation could be built locally |
+| `extra-nix-path` | `nixpkgs=flake:nixpkgs` | Makes `nixpkgs` available as a flake reference without pinning |
+| `max-jobs` | `auto` | Uses all available CPU cores for parallel builds |
+| `upgrade-nix-store-path-url` | `https://install.determinate.systems/nix-upgrade/stable/universal` | Prevents unintentional Nix downgrades |
+
+<Note>
+  `auto-optimise-store` is only set on Linux. macOS uses an APFS volume for the Nix store, where hard-link optimisation is handled differently.
+</Note>
+
+## How these differ from upstream Nix
+
+The upstream Nix installer does not enable `nix-command` and `flakes`, does not set `auto-optimise-store`, and does not configure `upgrade-nix-store-path-url`. You would need to add those settings manually after installing upstream Nix.
+
+Determinate Nix Installer also skips provisioning `~/.nix-channels` and does not run `nix-channel --update`, since flakes provide a more reproducible and explicit way to pin dependencies.
+
+Additionally, the installer stores an installation receipt at `/nix/receipt.json` and keeps a copy of the installer binary at `/nix/nix-installer`, which the upstream script does not do.
+
+## Adding extra configuration
+
+Use `--extra-conf` to append additional lines to `/etc/nix/nix.conf` at install time. The flag can be repeated to add multiple lines:
+
+```bash
+nix-installer install --extra-conf "sandbox = false"
+```
+
+```bash
+nix-installer install \
+  --extra-conf "sandbox = false" \
+  --extra-conf "cores = 4"
+```
+
+Or use the environment variable (newline-separated values):
+
+```bash
+NIX_INSTALLER_EXTRA_CONF="sandbox = false" nix-installer install
+```
+
+<Tip>
+  `sandbox = false` is commonly needed in Docker and Podman containers, which do not support the Linux user namespace features that Nix sandboxing relies on. See the [containers guide](/guides/containers) for working Dockerfile examples.
+</Tip>
+
+<Warning>
+  `--extra-conf` cannot be used together with `--skip-nix-conf`. These flags are mutually exclusive.
+</Warning>
+
+## SSL certificate configuration
+
+If your environment uses a custom or internal certificate authority, pass the certificate file path with `--ssl-cert-file`. This is used both when fetching the Nix package during installation and for ongoing Nix store operations—the path is written to `/etc/nix/nix.conf` as `ssl-cert-file`:
+
+```bash
+nix-installer install --ssl-cert-file /path/to/ca-bundle.pem
+```
+
+Or via the environment variable:
+
+```bash
+NIX_INSTALLER_SSL_CERT_FILE=/path/to/ca-bundle.pem nix-installer install
+```
+
+## Proxy configuration
+
+To route installer and Nix traffic through a proxy, use `--proxy`. Supported schemes are `https://`, `http://`, and `socks5://`:
+
+```bash
+nix-installer install --proxy https://proxy.example.com:3128
+```
+
+Or via the environment variable:
+
+```bash
+NIX_INSTALLER_PROXY=https://proxy.example.com:3128 nix-installer install
+```

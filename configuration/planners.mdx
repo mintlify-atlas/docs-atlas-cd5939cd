@@ -1,0 +1,151 @@
+---
+title: "Planners"
+description: "How Determinate Nix Installer uses planners to create environment-specific installation plans."
+---
+
+Determinate Nix Installer installs Nix by following a _plan_ produced by a _planner_. A planner examines your environment and assembles the right sequence of actions for your specific system—creating users and groups, configuring an init service, setting up SELinux policies, managing APFS volumes on macOS, and so on.
+
+The installer automatically selects the most appropriate planner for your system, but you can specify one explicitly when needed.
+
+## Built-in planners
+
+### `linux`
+
+For traditional, mutable Linux systems such as Debian, Ubuntu, RHEL, Arch Linux, and similar distributions.
+
+- Configures systemd by default; pass `--init none` for a root-only install without a daemon
+- Supports SELinux automatically when `restorecon` and `semodule` are present
+- Compatible with WSL2 when systemd is enabled
+
+```bash
+nix-installer install linux
+nix-installer install linux --init none   # root-only, no systemd
+```
+
+<Warning>
+  When `--init none` is used, only `root` (or users who can elevate to `root`) can run Nix:
+
+  ```bash
+  sudo -i nix run nixpkgs#hello
+  ```
+</Warning>
+
+### `macos`
+
+For macOS (Darwin) systems on both Apple Silicon (`aarch64`) and Intel (`x86_64`).
+
+- Creates a dedicated APFS volume for the Nix store at `/nix`
+- Configures launchd to manage the Nix daemon
+- Handles volume encryption (mirrors FileVault state by default)
+- Configures Nix as a remote build target so it is on the `PATH`
+- Survives macOS upgrades
+
+```bash
+nix-installer install macos
+```
+
+macOS-specific flags:
+
+| Flag | Description | Default | Environment variable |
+| --- | --- | --- | --- |
+| `--encrypt` | Force encryption on the Nix Store APFS volume | Mirrors FileVault state | `NIX_INSTALLER_ENCRYPT` |
+| `--case-sensitive` | Create the Nix Store volume as case-sensitive | `false` | `NIX_INSTALLER_CASE_SENSITIVE` |
+| `--volume-label` | Label for the created APFS volume | `Nix Store` | `NIX_INSTALLER_VOLUME_LABEL` |
+| `--root-disk` | Root disk of the target system | Auto-detected | `NIX_INSTALLER_ROOT_DISK` |
+| `--use-ec2-instance-store` | Place the Nix Store on the EC2 instance store volume (requires `--determinate`) | `false` | |
+
+<Warning>
+  Using `--use-ec2-instance-store` means the machine must never be _Stopped_ in AWS—only rebooted. Stopping erases the instance store volume and breaks the installation.
+</Warning>
+
+### `steam-deck`
+
+For the Valve Steam Deck running SteamOS.
+
+- Automatically detected on SteamOS; you rarely need to specify it explicitly
+- Mounts `/nix` from a persistent location on the writable partition
+- On SteamOS build ID `20230522.1000` or later, uses the built-in `nix.mount` systemd unit
+- On older builds, creates a bind mount from `/home/nix` (configurable via `--persistence`)
+
+```bash
+nix-installer install steam-deck
+```
+
+Steam Deck-specific flags:
+
+| Flag | Description | Default | Environment variable |
+| --- | --- | --- | --- |
+| `--persistence` | Path where `/nix` will be bind-mounted from (deprecated on SteamOS ≥ 20230522.1000) | `/home/nix` | `NIX_INSTALLER_STEAM_DECK_PERSISTENCE` |
+
+### `ostree`
+
+For immutable, OSTree-based Linux distributions such as Fedora Silverblue, Fedora Kinoite, and similar systems.
+
+- Automatically detected when the `ostree` command is present and functional
+- Creates a bind mount from `/var/home/nix` to `/nix` to survive system updates
+- Installs SELinux policies when the system uses SELinux
+- Requires systemd
+
+```bash
+nix-installer install ostree
+```
+
+OSTree-specific flags:
+
+| Flag | Description | Default |
+| --- | --- | --- |
+| `--persistence` | Path where `/nix` will be bind-mounted from | `/var/home/nix` |
+
+## Specifying a planner
+
+Pass the planner name as a positional argument to `nix-installer install`:
+
+```bash
+nix-installer install linux
+nix-installer install macos
+nix-installer install steam-deck
+nix-installer install ostree
+```
+
+Or set it via the `NIX_INSTALLER_PLAN` environment variable:
+
+```bash
+NIX_INSTALLER_PLAN=linux nix-installer install
+```
+
+When no planner is specified, the installer picks one automatically based on the host OS and detected environment.
+
+## Viewing planner help
+
+To list all available planners and top-level options:
+
+```bash
+/nix/nix-installer install --help
+```
+
+To see the options specific to a particular planner:
+
+```bash
+/nix/nix-installer install linux --help
+/nix/nix-installer install macos --help
+/nix/nix-installer install steam-deck --help
+/nix/nix-installer install ostree --help
+```
+
+## The plan command
+
+You can generate and review a plan before committing to an installation:
+
+```bash
+# Print the plan to stdout
+nix-installer plan
+
+# Save the plan to a file for review
+nix-installer plan --out-file my-plan.json
+```
+
+The plan is a JSON document describing every action the installer will take, in order. Reviewing it is useful before automated deployments or when debugging unexpected behavior.
+
+<Tip>
+  Use `nix-installer plan --out-file plan.json` in staging environments to diff plans across installer versions before rolling out an upgrade.
+</Tip>

@@ -1,0 +1,93 @@
+---
+title: 'Windows Subsystem for Linux (WSL2)'
+description: 'Install Determinate Nix on WSL2, with or without systemd, including WSLg and nixGL for graphical applications.'
+keywords: ['wsl', 'wsl2', 'windows', 'systemd', 'nix', 'install', 'wslg', 'nixgl']
+---
+
+Determinate Nix runs on Windows Subsystem for Linux 2 (WSL2) on both `x86_64` and `aarch64`. For the best experience, enable systemd in your WSL2 distribution before installing.
+
+## Enable systemd first
+
+<Tip>
+  Strongly recommended: enable systemd in WSL2 before installing Nix. This allows a full multi-user installation and a much smoother experience.
+</Tip>
+
+To enable systemd, add the following to `/etc/wsl.conf` inside your WSL2 distribution:
+
+```ini
+[boot]
+systemd=true
+```
+
+Then restart WSL2 from PowerShell:
+
+```powershell
+wsl.exe --shutdown
+```
+
+Re-open your WSL2 shell. Systemd should now be active.
+
+For more details, see the [official Microsoft guide](https://devblogs.microsoft.com/commandline/systemd-support-is-now-available-in-wsl/).
+
+## Installation
+
+<Tabs>
+  <Tab title="With systemd (recommended)">
+    Once systemd is enabled, install Nix with the standard one-liner:
+
+    ```bash
+    curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | \
+      sh -s -- install
+    ```
+
+    This creates a full multi-user installation. All users in the WSL2 distribution can run Nix without root access.
+  </Tab>
+  <Tab title="Without systemd">
+    If enabling systemd is not an option, install Nix with `--init none`:
+
+    ```bash
+    curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | \
+      sh -s -- install linux --init none
+    ```
+
+    <Warning>
+      When `--init none` is used, only `root` or users who can elevate to `root` privileges can run Nix:
+
+      ```bash
+      sudo -i nix run nixpkgs#hello
+      ```
+
+      Regular users will not be able to run Nix commands.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Running graphical Linux apps with WSLg
+
+If [WSLg](https://github.com/microsoft/wslg) is enabled, you can run graphical Linux applications directly from Windows PowerShell. For example, to open Firefox:
+
+```powershell
+wsl nix run nixpkgs#firefox
+```
+
+WSLg forwards the display automatically — no additional configuration is needed.
+
+## OpenGL applications with nixGL
+
+Some applications that require OpenGL (such as OBS Studio or other GPU-accelerated apps) may not work out of the box in WSL2. Use [`nixGL`](https://github.com/guibou/nixGL) to wrap them:
+
+```powershell
+wsl nix run --impure github:guibou/nixGL nix run nixpkgs#obs-studio
+```
+
+<Note>
+  Not all OpenGL applications work under WSLg, even with nixGL. Applications like `blender` may have limitations due to how WSLg handles GPU acceleration.
+</Note>
+
+## Uninstalling
+
+To remove Nix from your WSL2 distribution:
+
+```bash
+/nix/nix-installer uninstall
+```

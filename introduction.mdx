@@ -1,0 +1,80 @@
+---
+title: "Determinate Nix Installer"
+description: "The fastest, most reliable way to install Nix and flakes — across Linux, macOS, WSL, containers, and more."
+---
+
+Determinate Nix Installer is the industry standard for installing [Nix](https://nixos.org) on any supported platform. With over **7 million installs**, it handles everything from standard Linux and macOS setups to WSL2, Docker containers, SELinux systems, and the Valve Steam Deck.
+
+By default, it installs **Determinate Nix** — a distribution of Nix with flakes enabled out of the box and a suite of reliability improvements.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install Nix on your machine in under a minute
+  </Card>
+  <Card title="Installation Guides" icon="list-check" href="/guides/linux">
+    Platform-specific guides for Linux, macOS, WSL, and more
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/configuration/settings">
+    Flags, environment variables, and nix.conf defaults
+  </Card>
+  <Card title="Operations" icon="wrench" href="/operations/upgrading">
+    Upgrade, uninstall, diagnose, and troubleshoot
+  </Card>
+</CardGroup>
+
+## Why Determinate Nix Installer?
+
+<CardGroup cols={2}>
+  <Card title="Flakes by default" icon="snowflake">
+    Installs with `nix-command` and `flakes` features enabled — no manual configuration needed
+  </Card>
+  <Card title="Clean uninstallation" icon="trash">
+    Keeps an installation receipt at `/nix/receipt.json` so you can fully remove Nix at any time
+  </Card>
+  <Card title="Survives macOS upgrades" icon="apple">
+    Uses macOS survival mode so Nix persists across OS version upgrades
+  </Card>
+  <Card title="Environment-aware planners" icon="map">
+    Automatically detects your environment and builds an appropriate install plan
+  </Card>
+  <Card title="SELinux and OSTree support" icon="shield">
+    Works on Fedora Silverblue, RHEL, and other SELinux or OSTree-based distributions
+  </Card>
+  <Card title="Single static binary" icon="box">
+    No runtime dependencies — just download and run on any supported platform
+  </Card>
+</CardGroup>
+
+## Supported platforms
+
+| Platform | Multi-user | Root only | Status |
+|---|:---:|:---:|:---:|
+| Linux (`x86_64` and `aarch64`) | ✓ (via systemd) | ✓ | Stable |
+| macOS (Apple Silicon / Intel) | ✓ | | Stable |
+| Valve Steam Deck (SteamOS) | ✓ | | Stable |
+| WSL2 (`x86_64` and `aarch64`) | ✓ (via systemd) | ✓ | Stable |
+| Podman Linux containers | ✓ (via systemd) | ✓ | Stable |
+| Docker containers | | ✓ | Stable |
+
+## Quick install
+
+```bash
+curl -fsSL https://install.determinate.systems/nix | sh -s -- install
+```
+
+See the [Quickstart](/quickstart) for a step-by-step walkthrough, or jump to a platform-specific guide:
+
+<CardGroup cols={2}>
+  <Card title="Linux" icon="linux" href="/guides/linux">
+    Standard and systemd-less Linux installs
+  </Card>
+  <Card title="macOS" icon="apple" href="/guides/macos">
+    macOS with Apple Silicon or Intel, including the graphical package
+  </Card>
+  <Card title="WSL2" icon="windows" href="/guides/wsl">
+    Windows Subsystem for Linux with and without systemd
+  </Card>
+  <Card title="Containers" icon="docker" href="/guides/containers">
+    Docker and Podman with or without an init system
+  </Card>
+</CardGroup>

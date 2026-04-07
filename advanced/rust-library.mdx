@@ -1,0 +1,66 @@
+---
+title: 'Using as a Rust library'
+description: 'Embed the Determinate Nix Installer directly into your own Rust project as a library dependency.'
+---
+
+<Warning>
+  Using `nix-installer` as a Rust library is experimental and may be removed in the future without
+  a dedicated maintainer. If you are relying on this feature, please let us know so we can work
+  toward stabilization.
+</Warning>
+
+## Adding the dependency
+
+Add `nix-installer` to your project:
+
+```bash
+cargo add nix-installer
+```
+
+## Configuring the build
+
+The installer requires `tokio_unstable` because it uses [Tokio's process groups](https://docs.rs/tokio/1.24.1/tokio/process/struct.Command.html#method.process_group), which wrap stable `std` APIs but are gated behind an unstable flag pending an MSRV bump.
+
+Add the following to `.cargo/config.toml` in your project root:
+
+```toml .cargo/config.toml
+[build]
+rustflags = ["--cfg", "tokio_unstable"]
+```
+
+## CLI integration
+
+If you are building a CLI tool, enable the `cli` feature flag to get [clap](https://clap.rs) integration:
+
+```toml Cargo.toml
+[dependencies]
+nix-installer = { version = "*", features = ["cli"] }
+```
+
+## Setting the tarball path
+
+You must set the `DETERMINATE_NIX_TARBALL_PATH` environment variable to point to a target-appropriate Determinate Nix installation tarball (for example, `determinate-nix-2.21.2-aarch64-darwin.tar.xz`). The tarball contents are embedded directly into the resulting binary at compile time rather than downloaded at installation time.
+
+```bash
+export DETERMINATE_NIX_TARBALL_PATH="/path/to/determinate-nix-2.21.2-x86_64-linux.tar.xz"
+```
+
+## Viewing the API documentation
+
+<Steps>
+  <Step title="Generate and open docs locally">
+    ```bash
+    cargo doc --open -p nix-installer
+    ```
+  </Step>
+  <Step title="Build docs via Nix (optional)">
+    ```bash
+    nix build github:DeterminateSystems/nix-installer#nix-installer.doc
+    firefox result-doc/nix-installer/index.html
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  The full API reference is also published at [docs.rs/nix-installer](https://docs.rs/nix-installer/latest/nix_installer).
+</Tip>

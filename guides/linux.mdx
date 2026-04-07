@@ -1,0 +1,106 @@
+---
+title: 'Linux'
+description: 'Install Determinate Nix on Linux systems, including systemd-based distributions, root-only installs, and SELinux/OSTree distributions.'
+keywords: ['linux', 'install', 'nix', 'systemd', 'selinux', 'ostree', 'fedora', 'rhel', 'silverblue']
+---
+
+Determinate Nix supports Linux on both `x86_64` and `aarch64` architectures. It works with systemd-based distributions for multi-user installs and supports root-only installs on systems without systemd.
+
+## Standard installation
+
+For any standard Linux system running systemd, the one-liner installer handles everything automatically:
+
+```bash
+curl -fsSL https://install.determinate.systems/nix | sh -s -- install
+```
+
+The installer detects systemd, configures the Nix daemon as a systemd service, and sets up a multi-user installation where all users can run Nix.
+
+| Architecture | Multi-user (systemd) | Root-only (`--init none`) |
+| ------------ | :------------------: | :-----------------------: |
+| `x86_64`     |          ✓           |             ✓             |
+| `aarch64`    |          ✓           |             ✓             |
+
+## Systemd vs. no-systemd
+
+<Tabs>
+  <Tab title="With systemd (recommended)">
+    On systems running systemd, the standard install command configures a multi-user Nix installation:
+
+    ```bash
+    curl -fsSL https://install.determinate.systems/nix | sh -s -- install
+    ```
+
+    The installer:
+    - Creates Nix build users and groups
+    - Registers `nix-daemon` as a systemd service
+    - Configures shell profiles for all users
+
+    <Tip>
+      This is the recommended installation method. All users on the system can run Nix without root access.
+    </Tip>
+  </Tab>
+  <Tab title="Without systemd (--init none)">
+    On systems where systemd is not present or not running, pass `--init none` to install Nix in root-only mode:
+
+    ```bash
+    curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | \
+      sh -s -- install linux --init none
+    ```
+
+    <Warning>
+      When `--init none` is used, only `root` or users who can elevate to `root` privileges can run Nix:
+
+      ```bash
+      sudo -i nix run nixpkgs#hello
+      ```
+    </Warning>
+  </Tab>
+</Tabs>
+
+## SELinux distributions
+
+Determinate Nix natively supports SELinux without requiring any compromises or workarounds. The installer automatically detects SELinux by checking for `/sys/fs/selinux` and the presence of `sestatus`, then provisions the appropriate SELinux policy module.
+
+Supported SELinux distributions include:
+
+- **Fedora** (standard and Atomic/Silverblue)
+- **Red Hat Enterprise Linux (RHEL)**
+- **Fedora Silverblue** and other OSTree-based variants
+
+The installer requires `semodule` and `restorecon` to be available when SELinux is detected. These tools are part of the standard SELinux utilities package on all supported distributions.
+
+## OSTree-based distributions
+
+OSTree distributions like **Fedora Silverblue**, **Fedora Kinoite**, and similar immutable systems use a special planner that works around the read-only filesystem constraint.
+
+The `ostree` planner:
+
+1. Creates a persistent directory at `/var/home/nix` for the Nix store
+2. Sets up a bind mount so `/nix` points to the persistent path
+3. Configures systemd units to ensure the mount survives reboots
+4. Provisions SELinux policy if required
+
+On these distributions, the standard install command still works:
+
+```bash
+curl -fsSL https://install.determinate.systems/nix | sh -s -- install
+```
+
+The installer automatically selects the `ostree` planner when it detects an OSTree-based system.
+
+## Non-interactive installation
+
+To skip the confirmation prompt (useful in scripts and automation):
+
+```bash
+curl -fsSL https://install.determinate.systems/nix | sh -s -- install --no-confirm
+```
+
+## Uninstalling
+
+To remove Nix from your system:
+
+```bash
+/nix/nix-installer uninstall
+```

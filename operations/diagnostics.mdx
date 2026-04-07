@@ -1,0 +1,63 @@
+---
+title: "Diagnostics"
+description: "What anonymous diagnostic data Determinate Nix Installer collects, what it doesn't collect, and how to disable or customize reporting."
+---
+
+## Overview
+
+Determinate Nix Installer collects a small amount of anonymous diagnostic information to help improve installer reliability. Diagnostics are sent when you run the installer via the `curl | sh` pipeline or directly.
+
+## What is collected
+
+The following information is sent in each diagnostic report:
+
+- **Installer version** — which release of the installer was used
+- **Planner** — which planner was selected (`linux`, `macos`, or `steam-deck`)
+- **Action** — what was attempted (`install`, `uninstall`, `plan`, or `self-test`)
+- **Result** — the outcome (`Success`, `Failure`, `Pending`, or `Cancelled`)
+- **Customized setting names** — the names of any planner settings you changed (not their values)
+- **Host information** — OS, OS version, CPU architecture, binary format
+- **CI detection** — whether the installer is running in a CI environment
+- **Failure description** — a high-level description of what failed, such as which command or action did not succeed
+
+## What is not collected
+
+<Note>
+The installer never collects the **values** of configuration settings, environment variable contents, file contents, personal data, or any other sensitive information. Only setting names (not values) are included when you customize the planner.
+</Note>
+
+## Disable diagnostics
+
+To opt out of diagnostic reporting entirely, set the diagnostic endpoint to an empty string:
+
+```bash
+# Via flag
+nix-installer install --diagnostic-endpoint=""
+
+# Via environment variable
+NIX_INSTALLER_DIAGNOSTIC_ENDPOINT="" nix-installer install
+```
+
+## Use a custom diagnostic endpoint
+
+You can send diagnostics to your own server instead of the default Determinate Systems endpoint:
+
+```bash
+nix-installer install --diagnostic-endpoint="https://my-server.example.com/diag"
+```
+
+The endpoint receives a JSON payload in the same format as the default endpoint.
+
+## Add an attribution identifier
+
+To associate diagnostic reports with a specific user or organization, use the `--diagnostic-attribution` flag:
+
+```bash
+nix-installer install --diagnostic-attribution="my-org-id"
+```
+
+This is useful for organizations that deploy the installer at scale and want to correlate diagnostic data with their own records.
+
+## Privacy policy
+
+Determinate Systems publishes a full privacy policy at [determinate.systems/policies/privacy](https://determinate.systems/policies/privacy).

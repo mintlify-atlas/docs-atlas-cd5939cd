@@ -1,0 +1,60 @@
+---
+title: "Upgrading Nix"
+description: "How to upgrade Nix installed by Determinate Nix Installer, including pinning to specific versions."
+---
+
+## Upgrade Determinate Nix
+
+If you installed [Determinate Nix](https://docs.determinate.systems/determinate-nix), you can upgrade it in place using `determinate-nixd`:
+
+```bash
+sudo determinate-nixd upgrade
+```
+
+This is the recommended upgrade path — it upgrades Nix without requiring you to uninstall and reinstall.
+
+## Upgrade by reinstalling
+
+Alternatively, you can [uninstall](/operations/uninstalling) Nix and then run the installer again to get the latest version:
+
+```bash
+curl -fsSL https://install.determinate.systems/nix | sh -s -- install
+```
+
+## Pin to a specific version
+
+To install a specific version of Determinate Nix Installer, modify the download URL to include the version tag:
+
+```bash
+VERSION="v0.6.0"
+curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix/tag/${VERSION} | \
+  sh -s -- install
+```
+
+<Note>
+Each installer version has an associated Nix version. Pinning the installer version also indirectly pins the Nix version it installs. See [GitHub Releases](https://github.com/DeterminateSystems/nix-installer/releases) for the full list of available versions.
+</Note>
+
+## Override the Nix package URL
+
+<Warning>
+Overriding the Nix package URL is not recommended. The installer is only tested against its bundled Nix version — using a different version may produce unexpected results.
+</Warning>
+
+You can override the Nix package used by the installer with the `--nix-package-url` flag:
+
+```bash
+nix-installer install --nix-package-url https://releases.nixos.org/nix/nix-2.18.1/nix-2.18.1-x86_64-linux.tar.xz
+```
+
+The same option is available as an environment variable:
+
+```bash
+NIX_INSTALLER_NIX_PACKAGE_URL=https://releases.nixos.org/nix/nix-2.18.1/nix-2.18.1-x86_64-linux.tar.xz \
+  nix-installer install
+```
+
+Example Nix package URLs (Nix version, OS, and architecture are all encoded in the URL):
+
+- `https://releases.nixos.org/nix/nix-2.18.1/nix-2.18.1-x86_64-linux.tar.xz`
+- `https://releases.nixos.org/nix/nix-2.18.1/nix-2.18.1-aarch64-darwin.tar.xz`

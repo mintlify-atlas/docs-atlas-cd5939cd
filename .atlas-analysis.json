@@ -1,0 +1,87 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "Determinate Nix Installer",
+  "projectDescription": "A fast, reliable CLI tool for installing Nix and flakes on Linux, macOS, WSL, containers, and more, with built-in support for clean uninstallation and OS upgrades.",
+  "theme": "aspen",
+  "primaryColor": "#84b5e3",
+  "lightColor": "#f2f3f6",
+  "darkColor": "#e5644e",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Installation Guides",
+            "pages": [
+              "guides/linux",
+              "guides/macos",
+              "guides/wsl",
+              "guides/containers",
+              "guides/ci-cd"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/settings",
+              "configuration/planners",
+              "configuration/nix-conf"
+            ]
+          },
+          {
+            "group": "Operations",
+            "pages": [
+              "operations/upgrading",
+              "operations/uninstalling",
+              "operations/diagnostics",
+              "operations/troubleshooting",
+              "operations/quirks"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/building",
+              "advanced/rust-library",
+              "advanced/custom-planners"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "One-liner install for Linux, macOS, WSL, containers, and Steam Deck",
+    "Flakes enabled by default",
+    "Installation receipt for clean uninstallation",
+    "Planner-based system for environment-specific install plans",
+    "Survives macOS upgrades via survival mode",
+    "SELinux and OSTree distribution support",
+    "GitHub Actions and GitLab CI integration",
+    "Single static binary with no external dependencies",
+    "Anonymous diagnostics with opt-out support",
+    "Parallel install operations for speed"
+  ],
+  "publicApiSurface": [
+    "nix-installer install",
+    "nix-installer install linux",
+    "nix-installer install macos",
+    "nix-installer install steam-deck",
+    "nix-installer uninstall",
+    "nix-installer plan",
+    "nix-installer repair",
+    "nix-installer self-test",
+    "NIX_INSTALLER_* environment variables",
+    "CommonSettings (Rust library struct)",
+    "Planner trait (Rust library)",
+    "InstallPlan (Rust library struct)"
+  ]
+}

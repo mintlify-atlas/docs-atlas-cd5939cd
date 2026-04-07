@@ -1,0 +1,128 @@
+---
+title: "Installer settings"
+description: "Complete reference for all Determinate Nix Installer configuration flags and environment variables."
+---
+
+All settings are available as CLI flags or as `NIX_INSTALLER_*` environment variables. Environment variables take effect when passed before the installer command:
+
+```bash
+NIX_INSTALLER_NIX_BUILD_GROUP_NAME=nixbuilder ./nix-installer install --nix-build-group-id 4000
+```
+
+<Note>
+  When piping from `curl`, pass environment variables before `sh` and flags after `--`:
+
+  ```bash
+  curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | \
+    NIX_INSTALLER_NIX_BUILD_GROUP_NAME=nixbuilder sh -s -- install --nix-build-group-id 4000
+  ```
+</Note>
+
+## General settings
+
+These settings apply to all commands (`install`, `uninstall`, `plan`, `repair`, `self-test`).
+
+| Flag | Description | Default | Environment variable |
+| --- | --- | --- | --- |
+| `--log-directive` | Tracing directives, comma-delimited (repeatable) | | `NIX_INSTALLER_LOG_DIRECTIVES` |
+| `--logger` | Logger format: `compact`, `full`, `pretty`, or `json` | `compact` | `NIX_INSTALLER_LOGGER` |
+| `--verbose` | Enable debug logs (`-vv` for trace) | `false` | `NIX_INSTALLER_VERBOSITY` |
+
+## Installation settings
+
+These settings apply to `nix-installer install`.
+
+| Flag | Description | Default | Environment variable |
+| --- | --- | --- | --- |
+| `--diagnostic-attribution` | Associate the install diagnostic with a specific user ID | | `NIX_INSTALLER_DIAGNOSTIC_ATTRIBUTION` |
+| `--diagnostic-endpoint` | URL or file path to send the installation diagnostic to | | `NIX_INSTALLER_DIAGNOSTIC_ENDPOINT` |
+| `--explain` | Print an explanation of all changes the installer will make | `false` | `NIX_INSTALLER_EXPLAIN` |
+| `--extra-conf` | Extra configuration lines to append to `/etc/nix/nix.conf` (repeatable) | | `NIX_INSTALLER_EXTRA_CONF` |
+| `--force` | Forcibly recreate files that already exist | `false` | `NIX_INSTALLER_FORCE` |
+| `--init` | Init system to configure: `systemd`, `launchd`, or `none` | `launchd` (macOS), `systemd` (Linux) | `NIX_INSTALLER_INIT` |
+| `--nix-build-group-id` | GID for the Nix build group | `350` (macOS), `30000` (Linux) | `NIX_INSTALLER_NIX_BUILD_GROUP_ID` |
+| `--nix-build-group-name` | Name of the Nix build group | `nixbld` | `NIX_INSTALLER_NIX_BUILD_GROUP_NAME` |
+| `--nix-build-user-count` | Number of Nix build users to create | `32` | `NIX_INSTALLER_NIX_BUILD_USER_COUNT` |
+| `--nix-build-user-id-base` | Base UID for Nix build users (first user is base + 1) | `350` (macOS), `30000` (Linux) | `NIX_INSTALLER_NIX_BUILD_USER_ID_BASE` |
+| `--nix-build-user-prefix` | Prefix for Nix build user names | `_nixbld` (macOS), `nixbld` (Linux) | `NIX_INSTALLER_NIX_BUILD_USER_PREFIX` |
+| `--nix-package-url` | Override the Nix package URL | | `NIX_INSTALLER_NIX_PACKAGE_URL` |
+| `--no-confirm` | Skip the interactive confirmation prompt | `false` | `NIX_INSTALLER_NO_CONFIRM` |
+| `--no-modify-profile` | Do not modify shell profiles to load Nix automatically | `false` (profiles are modified) | `NIX_INSTALLER_MODIFY_PROFILE` |
+| `--no-start-daemon` | Do not start the Nix daemon after installation | `false` (daemon is started) | `NIX_INSTALLER_START_DAEMON` |
+| `--prefer-upstream-nix` | Install upstream Nix instead of Determinate Nix | `false` | `NIX_INSTALLER_PREFER_UPSTREAM_NIX` |
+| `--proxy` | Proxy URL for fetching Nix (`https://`, `http://`, or `socks5://`) | | `NIX_INSTALLER_PROXY` |
+| `--skip-nix-conf` | Skip creating `/etc/nix/nix.conf` entirely (mutually exclusive with `--extra-conf`) | `false` | `NIX_INSTALLER_SKIP_NIX_CONF` |
+| `--ssl-cert-file` | Path to a custom SSL certificate (also sets `ssl-cert-file` in `nix.conf`) | | `NIX_INSTALLER_SSL_CERT_FILE` |
+
+<Warning>
+  `--prefer-upstream-nix` is available only until January 1, 2026. After that date, the installer will always install Determinate Nix.
+</Warning>
+
+<Tip>
+  Pass `--no-confirm` in non-interactive scripts and CI environments to bypass the confirmation prompt:
+
+  ```bash
+  nix-installer install --no-confirm
+  ```
+</Tip>
+
+You can also specify a planner as a positional argument or via environment variable:
+
+```bash
+# As a positional argument
+nix-installer install linux
+
+# Via environment variable
+NIX_INSTALLER_PLAN=linux nix-installer install
+```
+
+See [Planners](/configuration/planners) for details on each available planner.
+
+## Uninstall settings
+
+These settings apply to `nix-installer uninstall`.
+
+| Flag | Description | Default | Environment variable |
+| --- | --- | --- | --- |
+| `--explain` | Print an explanation of all changes the uninstaller will make | `false` | `NIX_INSTALLER_EXPLAIN` |
+| `--no-confirm` | Skip the interactive confirmation prompt | `false` | `NIX_INSTALLER_NO_CONFIRM` |
+
+You can pass a path to a specific installation receipt as a positional argument (the default is `/nix/receipt.json`):
+
+```bash
+nix-installer uninstall /path/to/receipt.json
+```
+
+## Plan settings
+
+These settings apply to `nix-installer plan`.
+
+| Flag | Description | Default | Environment variable |
+| --- | --- | --- | --- |
+| `--out-file` | File path where the generated plan (JSON) will be written | `/dev/stdout` | `NIX_INSTALLER_PLAN_OUT_FILE` |
+
+## Repair settings
+
+These settings apply to `nix-installer repair`.
+
+`nix-installer repair` has two subcommands:
+
+- `hooks` (default) — restores Nix shell profiles
+- `sequoia` — recovers Nix build users after a macOS 15 Sequoia update (macOS only)
+
+| Flag | Description | Default | Environment variable |
+| --- | --- | --- | --- |
+| `--no-confirm` | Skip the interactive confirmation prompt | `false` | `NIX_INSTALLER_NO_CONFIRM` |
+
+The `sequoia` subcommand has additional flags:
+
+| Flag | Description | Default | Environment variable |
+| --- | --- | --- | --- |
+| `--nix-build-user-prefix` | Build user prefix | `_nixbld` (macOS) | `NIX_INSTALLER_NIX_BUILD_USER_PREFIX` |
+| `--nix-build-user-count` | Number of build users to ensure exist | `32` | `NIX_INSTALLER_NIX_BUILD_USER_COUNT` |
+| `--nix-build-group-name` | Build group name | `nixbld` | `NIX_INSTALLER_NIX_BUILD_GROUP_NAME` |
+| `--move-existing-users` | Move build users to Sequoia-compatible UID range even if all currently exist | `false` | `NIX_INSTALLER_MOVE_EXISTING_USERS` |
+
+## Self-test settings
+
+`nix-installer self-test` accepts only the [general settings](#general-settings) listed above.
